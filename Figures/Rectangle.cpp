@@ -2,6 +2,8 @@
 #include <limits>   
 #include <cmath>
 #include <stdexcept>
+#include <catch2/catch_test_macros.hpp>
+
 
 constexpr double MAX_VAL = std::numeric_limits<double>::max();
 

@@ -1,0 +1,7 @@
+Package: catch2
+Version: 3.11.0
+Depends: vcpkg-cmake, vcpkg-cmake-config
+Architecture: x64-windows
+Multi-Arch: same
+Abi: 2a037c0e345398ee6de0bcd102bb3b8491b1ce63332845fc9edc1719780786ae
+Description: A modern, C++-native, test framework for unit-tests, TDD and BDD.
