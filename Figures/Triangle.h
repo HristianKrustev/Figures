@@ -7,6 +7,10 @@ private:
 
 public:
 	Triangle(double, double, double);
+	Triangle(const Triangle&);
+	std::unique_ptr<Figure> clone() const override;
+
 	double perimeter() const override;
+	std::string to_string() const override;
 };
 

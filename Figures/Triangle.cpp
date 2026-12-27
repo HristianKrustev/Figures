@@ -2,6 +2,7 @@
 #include <limits>    
 #include <cmath>
 #include <stdexcept>
+#include <sstream>
 
 constexpr double MAX_VAL = std::numeric_limits<double>::max();
 
@@ -16,7 +17,23 @@ Triangle::Triangle(double sideA, double sideB, double sideC) : sideA(sideA), sid
 		throw std::invalid_argument("Invalid triangle!");
 }
 
+Triangle::Triangle(const Triangle& other) : sideA(other.sideA), sideB(other.sideB), sideC(other.sideC)
+{
+}
+
+std::unique_ptr<Figure> Triangle::clone() const
+{
+	return std::make_unique<Triangle>(*this);
+}
+
 double Triangle::perimeter() const
 {
 	return sideA + sideB + sideC;
+}
+
+std::string Triangle::to_string() const
+{
+	std::ostringstream output;
+	output << "triangle " << sideA << ' ' << sideB << ' ' << sideC;
+	return output.str();
 }

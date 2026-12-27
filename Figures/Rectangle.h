@@ -7,6 +7,10 @@ private:
 
 public:
 	Rectangle(double, double);
+	Rectangle(const Rectangle&);
+	std::unique_ptr<Figure> clone() const override;
+
 	double perimeter() const override;
+	std::string to_string() const override;
 };
 

@@ -1,12 +1,14 @@
 #include "pch.h"
 #include "CppUnitTest.h"
 
+#define _USE_MATH_DEFINES
+#include "math.h"
+
 #include "Figure.h"
 #include "Triangle.h"
 #include "Circle.h"
 #include "Rectangle.h"
 
-#include <cmath>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -25,6 +27,24 @@ namespace FigureUnitTests
             Triangle triangle(3.0, 4.0, 5.0);
 
             Assert::AreEqual(12.0, triangle.perimeter(), 1e-10);
+        }
+
+        TEST_METHOD(TriangleToStringReturnsCorrectFormat)
+        {
+            Triangle triangle(2.0, 3.0, 4.0);
+
+            Assert::AreEqual(std::string("triangle 2 3 4"), triangle.to_string());
+        }
+
+        TEST_METHOD(CloneCreatesCorrectTriangleCopy)
+        {
+            Triangle original(3.0, 4.0, 5.0);
+
+            std::unique_ptr<Figure> copy = original.clone();
+
+            Assert::IsNotNull(copy.get());
+            Assert::AreEqual(12.0, copy->perimeter(), 1e-10);
+            Assert::AreEqual(std::string("triangle 3 4 5"), copy->to_string());
         }
 
         TEST_METHOD(RejectsZeroSide)
@@ -83,6 +103,24 @@ namespace FigureUnitTests
             Assert::AreEqual(expected, circle.perimeter(), 1e-10);
         }
 
+        TEST_METHOD(CircleToStringReturnsCorrectFormat)
+        {
+            Circle circle(5.0);
+
+            Assert::AreEqual(std::string("circle 5"), circle.to_string());
+        }
+
+        TEST_METHOD(CloneCreatesCorrectCircleCopy)
+        {
+            Circle original(5.0);
+
+            std::unique_ptr<Figure> copy = original.clone();
+
+            Assert::IsNotNull(copy.get());
+            Assert::AreEqual(2.0 * M_PI * 5.0, copy->perimeter(), 1e-10);
+            Assert::AreEqual(std::string("circle 5"),copy->to_string());
+        }
+
         TEST_METHOD(RejectsZeroRadius)
         {
             Assert::ExpectException<std::invalid_argument>([] {Circle circle(0.0);});
@@ -125,6 +163,24 @@ namespace FigureUnitTests
             Rectangle rectangle(3.0, 4.0);
 
             Assert::AreEqual(14.0, rectangle.perimeter(), 1e-10);
+        }
+
+        TEST_METHOD(RectangleToStringReturnsCorrectFormat)
+        {
+            Rectangle rectangle(6.0, 7.0);
+
+            Assert::AreEqual(std::string("rectangle 6 7"), rectangle.to_string());
+        }
+
+        TEST_METHOD(CloneCreatesCorrectRectangleCopy)
+        {
+            Rectangle original(3.0, 4.0);
+
+            std::unique_ptr<Figure> copy = original.clone();
+
+            Assert::IsNotNull(copy.get());
+            Assert::AreEqual(14.0, copy->perimeter(), 1e-10);
+            Assert::AreEqual(std::string("rectangle 3 4"), copy->to_string());
         }
 
         TEST_METHOD(RejectsZeroSide)
@@ -175,6 +231,52 @@ namespace FigureUnitTests
             Assert::AreEqual(12.0, figures[0]->perimeter(), 1e-10);
             Assert::AreEqual(2.0 * std::acos(-1.0), figures[1]->perimeter(), 1e-10);
             Assert::AreEqual(14.0, figures[2]->perimeter(), 1e-10);
+        }
+
+        TEST_METHOD(ConcreteFiguresStringConversion)
+        {
+            std::vector<std::unique_ptr<Figure>> figures;
+
+            figures.push_back(std::make_unique<Triangle>(3.0, 4.0, 5.0));
+            figures.push_back(std::make_unique<Circle>(1.0));
+            figures.push_back(std::make_unique<Rectangle>(3.0, 4.0));
+
+            Assert::AreEqual(std::string("triangle 3 4 5"), figures[0]->to_string());
+            Assert::AreEqual(std::string("circle 1"), figures[1]->to_string());
+            Assert::AreEqual(std::string("rectangle 3 4"), figures[2]->to_string());
+        }
+    };
+
+    TEST_CLASS(FigurePrototypeTests)
+    {
+    public:
+
+        TEST_METHOD(CloneWorksPolymorphically)
+        {
+            std::vector<std::unique_ptr<Figure>> figures;
+
+            figures.push_back(std::make_unique<Triangle>(3.0, 4.0, 5.0));
+            figures.push_back(std::make_unique<Circle>(5.0));
+            figures.push_back(std::make_unique<Rectangle>(3.0, 4.0));
+
+            for (const auto& figure : figures)
+            {
+                std::unique_ptr<Figure> copy = figure->clone();
+
+                Assert::IsNotNull(copy.get());
+                Assert::AreEqual(figure->perimeter(), copy->perimeter(), 1e-10);
+                Assert::AreEqual(figure->to_string(), copy->to_string());
+            }
+        }
+
+        TEST_METHOD(CloneCreatesSeparateObject)
+        {
+            std::unique_ptr<Figure> original = std::make_unique<Circle>(5.0);
+            std::unique_ptr<Figure> copy = original->clone();
+
+            Assert::IsNotNull(copy.get());
+            Assert::IsTrue(original.get() != copy.get());
+            Assert::AreEqual(original->to_string(), copy->to_string());
         }
     };
 }

@@ -2,7 +2,7 @@
 #include <limits>   
 #include <cmath>
 #include <stdexcept>
-#include <catch2/catch_test_macros.hpp>
+#include <sstream>
 
 
 constexpr double MAX_VAL = std::numeric_limits<double>::max();
@@ -15,7 +15,23 @@ Rectangle::Rectangle(double sideA, double sideB) : sideA(sideA), sideB(sideB)
 		throw std::overflow_error("Perimeter exceeds double's capacity!");
 }
 
+Rectangle::Rectangle(const Rectangle& other) : sideA(other.sideA), sideB(other.sideB)
+{
+}
+
+std::unique_ptr<Figure> Rectangle::clone() const
+{
+	return std::make_unique<Rectangle>(*this);
+}
+
 double Rectangle::perimeter() const
 {
 	return 2 * sideA + 2 * sideB;
+}
+
+std::string Rectangle::to_string() const
+{
+	std::ostringstream output;
+	output << "rectangle " << sideA << ' ' << sideB;
+	return output.str();
 }
