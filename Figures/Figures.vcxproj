@@ -128,8 +128,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Circle.cpp" />
-    <ClCompile Include="FigureFactory.cpp" />
     <ClCompile Include="Rectangle.cpp" />
+    <ClCompile Include="StreamFigureFactory.cpp" />
     <ClCompile Include="Triangle.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -137,6 +137,7 @@
     <ClInclude Include="Figure.h" />
     <ClInclude Include="FigureFactory.h" />
     <ClInclude Include="Rectangle.h" />
+    <ClInclude Include="StreamFigureFactory.h" />
     <ClInclude Include="StringConvertible.h" />
     <ClInclude Include="Triangle.h" />
   </ItemGroup>

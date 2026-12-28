@@ -20,7 +20,7 @@
     <ClCompile Include="Rectangle.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="FigureFactory.cpp">
+    <ClCompile Include="StreamFigureFactory.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -38,6 +38,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="StringConvertible.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="StreamFigureFactory.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FigureFactory.h">

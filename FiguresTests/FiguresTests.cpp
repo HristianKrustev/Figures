@@ -6,6 +6,7 @@
 
 #include "Figure.h"
 #include "FigureFactory.h"
+#include "StreamFigureFactory.h"
 #include "Triangle.h"
 #include "Circle.h"
 #include "Rectangle.h"
@@ -14,6 +15,8 @@
 #include <memory>
 #include <stdexcept>
 #include <vector>
+#include <string>
+#include <sstream>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -281,108 +284,219 @@ namespace FigureUnitTests
         }
     };
 
-    TEST_CLASS(FigureFactoryTests)
+    TEST_CLASS(StreamFigureFactoryTests)
     {
     public:
 
-        TEST_METHOD(CreatesTriangleFromString)
+        TEST_METHOD(CreatesTriangleFromStream)
         {
-            FigureFactory factory;
+            std::istringstream input("triangle 3 4 5");
+            StreamFigureFactory factory(input);
 
-            std::unique_ptr<Figure> figure = factory.createFrom("triangle 3 4 5");
+            std::unique_ptr<Figure> figure = factory.create();
 
             Assert::IsNotNull(figure.get());
             Assert::AreEqual(12.0, figure->perimeter(), 1e-10);
             Assert::AreEqual(std::string("triangle 3 4 5"), figure->to_string());
         }
 
-        TEST_METHOD(CreatesCircleFromString)
+        TEST_METHOD(CreatesCircleFromStream)
         {
-            FigureFactory factory;
+            std::istringstream input("circle 5");
+            StreamFigureFactory factory(input);
 
-            std::unique_ptr<Figure> figure = factory.createFrom("circle 5");
+            std::unique_ptr<Figure> figure = factory.create();
 
             Assert::IsNotNull(figure.get());
             Assert::AreEqual(2.0 * M_PI * 5.0, figure->perimeter(), 1e-10);
             Assert::AreEqual(std::string("circle 5"), figure->to_string());
         }
 
-        TEST_METHOD(CreatesRectangleFromString)
+        TEST_METHOD(CreatesRectangleFromStream)
         {
-            FigureFactory factory;
+            std::istringstream input("rectangle 4 8");
+            StreamFigureFactory factory(input);
 
-            std::unique_ptr<Figure> figure = factory.createFrom("rectangle 4 8");
+            std::unique_ptr<Figure> figure = factory.create();
 
             Assert::IsNotNull(figure.get());
             Assert::AreEqual(24.0, figure->perimeter(), 1e-10);
             Assert::AreEqual(std::string("rectangle 4 8"), figure->to_string());
         }
 
-        TEST_METHOD(AcceptsAdditionalWhitespace)
+        TEST_METHOD(CreatesFiguresSequentiallyFromStream)
         {
-            FigureFactory factory;
+            std::istringstream input(
+                "triangle 3 4 5\n"
+                "circle 5\n"
+                "rectangle 4 8\n"
+            );
 
-            std::unique_ptr<Figure> figure = factory.createFrom("  circle    5  ");
+            StreamFigureFactory factory(input);
 
+            std::unique_ptr<Figure> triangle = factory.create();
+            std::unique_ptr<Figure> circle = factory.create();
+            std::unique_ptr<Figure> rectangle = factory.create();
+
+            Assert::AreEqual(12.0, triangle->perimeter(), 1e-10);
+            Assert::AreEqual(2.0 * M_PI * 5.0, circle->perimeter(), 1e-10);
+            Assert::AreEqual(24.0, rectangle->perimeter(), 1e-10);
+        }
+
+        TEST_METHOD(CreatesFiguresThroughBaseClassInterface)
+        {
+            std::istringstream input("circle 5");
+            StreamFigureFactory streamFactory(input);
+            FigureFactory& factory = streamFactory;
+
+            std::unique_ptr<Figure> figure = factory.create();
+
+            Assert::IsNotNull(figure.get());
             Assert::AreEqual(2.0 * M_PI * 5.0, figure->perimeter(), 1e-10);
         }
 
-        TEST_METHOD(RejectsUnknownFigureType)
+        TEST_METHOD(AcceptsDecimalParameters)
         {
-            FigureFactory factory;
+            std::istringstream input(
+                "circle 2.5\n"
+                "rectangle 2.5 3.5"
+            );
 
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("pentagon 5 5 5 5 5"); });
+            StreamFigureFactory factory(input);
+
+            std::unique_ptr<Figure> circle = factory.create();
+            std::unique_ptr<Figure> rectangle = factory.create();
+
+            Assert::AreEqual(2.0 * M_PI * 2.5, circle->perimeter(), 1e-10);
+            Assert::AreEqual(12.0, rectangle->perimeter(), 1e-10);
         }
 
-        TEST_METHOD(RejectsEmptyInput)
+        TEST_METHOD(ThrowsWhenStreamIsEmpty)
         {
-            FigureFactory factory;
+            std::istringstream input("");
+            StreamFigureFactory factory(input);
 
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom(""); });
+            Assert::ExpectException<std::out_of_range>([&factory]() { factory.create(); });
         }
 
-        TEST_METHOD(RejectsMissingParameters)
+        TEST_METHOD(ThrowsWhenEndOfStreamIsReached)
         {
-            FigureFactory factory;
+            std::istringstream input("circle 5");
+            StreamFigureFactory factory(input);
 
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle"); });
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("rectangle 4"); });
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("triangle 3 4"); });
+            factory.create();
+
+            Assert::ExpectException<std::out_of_range>([&factory]() { factory.create(); });
         }
 
-        TEST_METHOD(RejectsAdditionalParameters)
+        TEST_METHOD(ThrowsOnEmptyLine)
         {
-            FigureFactory factory;
+            std::istringstream input("\n");
+            StreamFigureFactory factory(input);
 
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle 5 6"); });
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("rectangle 4 8 10"); });
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("triangle 3 4 5 6"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
         }
 
-        TEST_METHOD(RejectsNonNumericParameters)
+        TEST_METHOD(ThrowsOnWhitespaceOnlyLine)
         {
-            FigureFactory factory;
+            std::istringstream input("    \t   \n");
+            StreamFigureFactory factory(input);
 
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle abc"); });
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("rectangle 4 abc"); });
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("triangle 3 xyz 5"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
         }
 
-        TEST_METHOD(RejectsTrailingNonNumericText)
+        TEST_METHOD(ThrowsOnUnknownFigureType)
         {
-            FigureFactory factory;
+            std::istringstream input("pentagon 5 5 5 5 5");
+            StreamFigureFactory factory(input);
 
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle 5 abc"); });
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle 3.5xyz"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+        }
+
+        TEST_METHOD(ThrowsOnMissingParameters)
+        {
+            std::istringstream input(
+                "circle\n"
+                "rectangle 4\n"
+                "triangle 3 4"
+            );
+            StreamFigureFactory factory(input);
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+        }
+
+        TEST_METHOD(ThrowsOnAdditionalParameters)
+        {
+            std::istringstream input(
+                "circle 5 6\n"
+                "rectangle 4 8 10\n"
+                "triangle 3 4 5 6"
+            );
+
+            StreamFigureFactory factory(input);
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+        }
+
+        TEST_METHOD(ThrowsOnNonNumericParameters)
+        {
+            std::istringstream input(
+                "circle abc\n"
+                "rectangle 4 abc\n"
+                "triangle 3 xyz 5"
+            );
+
+            StreamFigureFactory factory(input);
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+        }
+
+        TEST_METHOD(ThrowsOnTrailingNonNumericText)
+        {
+            std::istringstream input(
+                "circle 5 abc\n"
+                "circle 3.5xyz"
+            );
+
+            StreamFigureFactory factory(input);
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
         }
 
         TEST_METHOD(PropagatesInvalidFigureParameters)
         {
-            FigureFactory factory;
+            std::istringstream input(
+                "circle -3\n"
+                "rectangle 0 5\n"
+                "triangle 2 3 6"
+            );
 
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle -3"); });
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("rectangle 0 5"); });
-            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("triangle 2 3 6"); });
+            StreamFigureFactory factory(input);
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.create(); });
+        }
+
+        TEST_METHOD(CanContinueReadingAfterInvalidLine)
+        {
+            std::istringstream input(
+                "circle abc\n"
+                "rectangle 3 4"
+            );
+
+            StreamFigureFactory factory(input);
+
+            Assert::ExpectException<std::invalid_argument>([&]() { factory.create(); });
+            std::unique_ptr<Figure> figure = factory.create();
+            Assert::AreEqual(14.0, figure->perimeter(), 1e-10);
         }
     };
 }

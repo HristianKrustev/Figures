@@ -1,4 +1,5 @@
-#include "FigureFactory.h"
+#include "StreamFigureFactory.h"
+
 #include <sstream>
 #include <vector>
 #include <stdexcept>
@@ -7,9 +8,15 @@
 #include "Circle.h"
 #include "Rectangle.h"
 
-std::unique_ptr<Figure> FigureFactory::createFrom(const std::string& input) const
+StreamFigureFactory::StreamFigureFactory(std::istream& stream) : stream(stream)
 {
-    std::istringstream stream(input);
+}
+
+std::unique_ptr<Figure> StreamFigureFactory::create()
+{
+    std::string line;
+    if (!std::getline(this->stream, line)) throw std::out_of_range("End of input reached!");
+    std::istringstream stream(line);
 
     std::string type;
     stream >> type;
