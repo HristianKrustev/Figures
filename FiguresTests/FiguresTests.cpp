@@ -5,6 +5,7 @@
 #include "math.h"
 
 #include "Figure.h"
+#include "FigureFactory.h"
 #include "Triangle.h"
 #include "Circle.h"
 #include "Rectangle.h"
@@ -277,6 +278,111 @@ namespace FigureUnitTests
             Assert::IsNotNull(copy.get());
             Assert::IsTrue(original.get() != copy.get());
             Assert::AreEqual(original->to_string(), copy->to_string());
+        }
+    };
+
+    TEST_CLASS(FigureFactoryTests)
+    {
+    public:
+
+        TEST_METHOD(CreatesTriangleFromString)
+        {
+            FigureFactory factory;
+
+            std::unique_ptr<Figure> figure = factory.createFrom("triangle 3 4 5");
+
+            Assert::IsNotNull(figure.get());
+            Assert::AreEqual(12.0, figure->perimeter(), 1e-10);
+            Assert::AreEqual(std::string("triangle 3 4 5"), figure->to_string());
+        }
+
+        TEST_METHOD(CreatesCircleFromString)
+        {
+            FigureFactory factory;
+
+            std::unique_ptr<Figure> figure = factory.createFrom("circle 5");
+
+            Assert::IsNotNull(figure.get());
+            Assert::AreEqual(2.0 * M_PI * 5.0, figure->perimeter(), 1e-10);
+            Assert::AreEqual(std::string("circle 5"), figure->to_string());
+        }
+
+        TEST_METHOD(CreatesRectangleFromString)
+        {
+            FigureFactory factory;
+
+            std::unique_ptr<Figure> figure = factory.createFrom("rectangle 4 8");
+
+            Assert::IsNotNull(figure.get());
+            Assert::AreEqual(24.0, figure->perimeter(), 1e-10);
+            Assert::AreEqual(std::string("rectangle 4 8"), figure->to_string());
+        }
+
+        TEST_METHOD(AcceptsAdditionalWhitespace)
+        {
+            FigureFactory factory;
+
+            std::unique_ptr<Figure> figure = factory.createFrom("  circle    5  ");
+
+            Assert::AreEqual(2.0 * M_PI * 5.0, figure->perimeter(), 1e-10);
+        }
+
+        TEST_METHOD(RejectsUnknownFigureType)
+        {
+            FigureFactory factory;
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("pentagon 5 5 5 5 5"); });
+        }
+
+        TEST_METHOD(RejectsEmptyInput)
+        {
+            FigureFactory factory;
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom(""); });
+        }
+
+        TEST_METHOD(RejectsMissingParameters)
+        {
+            FigureFactory factory;
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("rectangle 4"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("triangle 3 4"); });
+        }
+
+        TEST_METHOD(RejectsAdditionalParameters)
+        {
+            FigureFactory factory;
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle 5 6"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("rectangle 4 8 10"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("triangle 3 4 5 6"); });
+        }
+
+        TEST_METHOD(RejectsNonNumericParameters)
+        {
+            FigureFactory factory;
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle abc"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("rectangle 4 abc"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("triangle 3 xyz 5"); });
+        }
+
+        TEST_METHOD(RejectsTrailingNonNumericText)
+        {
+            FigureFactory factory;
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle 5 abc"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle 3.5xyz"); });
+        }
+
+        TEST_METHOD(PropagatesInvalidFigureParameters)
+        {
+            FigureFactory factory;
+
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("circle -3"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("rectangle 0 5"); });
+            Assert::ExpectException<std::invalid_argument>([&factory]() { factory.createFrom("triangle 2 3 6"); });
         }
     };
 }
