@@ -4,7 +4,6 @@
 #include <stdexcept>
 #include <sstream>
 
-
 constexpr double MAX_VAL = std::numeric_limits<double>::max();
 
 Rectangle::Rectangle(double sideA, double sideB) : sideA(sideA), sideB(sideB)

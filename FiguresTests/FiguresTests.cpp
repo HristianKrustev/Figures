@@ -7,6 +7,7 @@
 #include "Figure.h"
 #include "FigureFactory.h"
 #include "StreamFigureFactory.h"
+#include "RandomFigureFactory.h"
 #include "Triangle.h"
 #include "Circle.h"
 #include "Rectangle.h"
@@ -497,6 +498,197 @@ namespace FigureUnitTests
             Assert::ExpectException<std::invalid_argument>([&]() { factory.create(); });
             std::unique_ptr<Figure> figure = factory.create();
             Assert::AreEqual(14.0, figure->perimeter(), 1e-10);
+        }
+    };
+
+
+    TEST_CLASS(RandomFigureFactoryTests)
+    {
+    public:
+
+        TEST_METHOD(CreatesNonNullFigure)
+        {
+            RandomFigureFactory factory;
+
+            std::unique_ptr<Figure> figure = factory.create();
+
+            Assert::IsNotNull(figure.get());
+        }
+
+        TEST_METHOD(CreatesFiguresThroughBaseClassInterface)
+        {
+            std::unique_ptr<FigureFactory> factory = std::make_unique<RandomFigureFactory>();
+
+            std::unique_ptr<Figure> figure = factory->create();
+
+            Assert::IsNotNull(figure.get());
+        }
+
+        TEST_METHOD(CreatesOnlySupportedFigureTypes)
+        {
+            RandomFigureFactory factory;
+
+            for (int i = 0; i < 500; ++i)
+            {
+                std::unique_ptr<Figure> figure = factory.create();
+
+                std::istringstream stream(figure->to_string());
+                std::string type;
+
+                stream >> type;
+
+                Assert::IsTrue(type == "triangle" || type == "circle" || type == "rectangle");
+            }
+        }
+
+        TEST_METHOD(CreatesFiguresWithDefaultRange)
+        {
+            RandomFigureFactory factory;
+
+            for (int i = 0; i < 100; ++i)
+            {
+                std::unique_ptr<Figure> figure = factory.create();
+
+                std::istringstream stream(figure->to_string());
+
+                std::string type;
+                double parameter;
+
+                stream >> type;
+
+                while (stream >> parameter)
+                {
+                    Assert::IsTrue(std::isfinite(parameter));
+                    Assert::IsTrue(parameter >= 1.0);
+                    Assert::IsTrue(parameter <= 100.0);
+                }
+            }
+        }
+
+        TEST_METHOD(CreatesFiguresWithCustomRange)
+        {
+            RandomFigureFactory factory(10.0, 20.0);
+
+            for (int i = 0; i < 100; ++i)
+            {
+                std::unique_ptr<Figure> figure = factory.create();
+
+                std::istringstream stream(figure->to_string());
+
+                std::string type;
+                double parameter;
+
+                stream >> type;
+
+                while (stream >> parameter)
+                {
+                    Assert::IsTrue(std::isfinite(parameter));
+                    Assert::IsTrue(parameter >= 10.0);
+                    Assert::IsTrue(parameter <= 20.0);
+                }
+            }
+        }
+
+        TEST_METHOD(CreatesFiguresWithEqualMinAndMax)
+        {
+            RandomFigureFactory factory(5.0, 5.0);
+
+            for (int i = 0; i < 100; ++i)
+            {
+                std::unique_ptr<Figure> figure = factory.create();
+
+                std::istringstream stream(figure->to_string());
+
+                std::string type;
+                double parameter;
+
+                stream >> type;
+
+                while (stream >> parameter)
+                {
+                    Assert::AreEqual(5.0, parameter, 1e-10);
+                }
+            }
+        }
+
+        TEST_METHOD(CreatesOnlyValidTriangles)
+        {
+            RandomFigureFactory factory;
+
+            for (int i = 0; i < 500; ++i)
+            {
+                std::unique_ptr<Figure> figure = factory.create();
+
+                std::istringstream stream(figure->to_string());
+
+                std::string type;
+                stream >> type;
+
+                if (type != "triangle") continue;
+
+                double a, b, c;
+
+                stream >> a >> b >> c;
+
+                Assert::IsTrue(a + b > c);
+                Assert::IsTrue(a + c > b);
+                Assert::IsTrue(b + c > a);
+            }
+        }
+
+        TEST_METHOD(GeneratedFiguresHaveValidPerimeters)
+        {
+            RandomFigureFactory factory;
+
+            for (int i = 0; i < 100; ++i)
+            {
+                std::unique_ptr<Figure> figure = factory.create();
+
+                double perimeter = figure->perimeter();
+
+                Assert::IsTrue(std::isfinite(perimeter));
+                Assert::IsTrue(perimeter > 0.0);
+            }
+        }
+
+        TEST_METHOD(ThrowsWhenMinValueIsZero)
+        {
+            Assert::ExpectException<std::invalid_argument>([]() { RandomFigureFactory factory(0.0, 100.0); });
+        }
+
+        TEST_METHOD(ThrowsWhenMinValueIsNegative)
+        {
+            Assert::ExpectException<std::invalid_argument>([]() { RandomFigureFactory factory(-1.0, 100.0); });
+        }
+
+        TEST_METHOD(ThrowsWhenMaxValueIsNotPositive)
+        {
+            Assert::ExpectException<std::invalid_argument>([]() { RandomFigureFactory factory(1.0, 0.0); });
+        }
+
+        TEST_METHOD(ThrowsWhenMinValueIsGreaterThanMaxValue)
+        {
+            Assert::ExpectException<std::invalid_argument>([]() { RandomFigureFactory factory(100.0, 1.0); });
+        }
+
+        TEST_METHOD(ThrowsWhenMinValueIsNaN)
+        {
+            Assert::ExpectException<std::invalid_argument>([]() { RandomFigureFactory factory(std::nan(""), 100.0); });
+        }
+
+        TEST_METHOD(ThrowsWhenMaxValueIsNaN)
+        {
+            Assert::ExpectException<std::invalid_argument>([]() { RandomFigureFactory factory(1.0, std::nan("")); });
+        }
+
+        TEST_METHOD(ThrowsWhenMinValueIsInfinity)
+        {
+            Assert::ExpectException<std::invalid_argument>([]() { RandomFigureFactory factory(INFINITY, 100.0); });
+        }
+
+        TEST_METHOD(ThrowsWhenMaxValueIsInfinity)
+        {
+            Assert::ExpectException<std::invalid_argument>([]() { RandomFigureFactory factory(1.0, INFINITY); });
         }
     };
 }
